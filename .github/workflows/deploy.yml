@@ -18,7 +18,7 @@ jobs:
       # Setup npm.
       - uses: actions/setup-node@v2
         with:
-          node-version: '14' # Gulp 3 only works with 10 or lower.
+          node-version: '20'
 
       # Checkout git.
       - uses: actions/checkout@v2

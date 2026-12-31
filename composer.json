@@ -15,7 +15,10 @@
 	],
     "require": {
         "google/apiclient": "^2.12.1",
-        "monolog/monolog": "^2.9"
+        "monolog/monolog": "^2.9",
+        "guzzlehttp/guzzle": "^7.19.1",
+        "guzzlehttp/psr7": "^2.13.4",
+        "firebase/php-jwt": "^7.0"
     },
 	"require-dev": {
 		"iconicwp/iconic-core": "dev-master",
@@ -53,5 +56,6 @@
 			"composer/installers": true
 		}
 	},
-	"minimum-stability": "dev"
+	"minimum-stability": "dev",
+	"prefer-stable": true
 }

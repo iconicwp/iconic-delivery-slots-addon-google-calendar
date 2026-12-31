@@ -21,8 +21,6 @@ const deps = {
 	'vendor/google/**/*': 'inc/vendor/google',
 	'vendor/guzzlehttp/**/*': 'inc/vendor/guzzlehttp',
 	'vendor/monolog/**/*': 'inc/vendor/monolog',
-	'vendor/paragonie/**/*': 'inc/vendor/paragonie',
-	'vendor/phpseclib/**/*': 'inc/vendor/phpseclib',
 	'vendor/psr/**/*': 'inc/vendor/psr',
 	'vendor/ralouphie/**/*': 'inc/vendor/ralouphie',
 	'vendor/symfony/**/*': 'inc/vendor/symfony',

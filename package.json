@@ -56,5 +56,38 @@
   "bugs": {
     "url": "https://github.com/iconicwp/iconic-wds-google-calendar/issues"
   },
-  "homepage": "https://github.com/iconicwp/iconic-wds-google-calendar#readme"
+  "homepage": "https://github.com/iconicwp/iconic-wds-google-calendar#readme",
+  "overrides": {
+    "@puppeteer/browsers": "^3.3.3",
+    "adm-zip": "^0.6.1",
+    "cookie": "^0.7.2",
+    "cross-spawn@^5.1.0": "^6.0.10",
+    "crypto-js": "^4.2.0",
+    "css-select": "^7.0.0",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.2",
+    "glob-watcher": "^6.0.0",
+    "gulp-cli": "^3.1.0",
+    "gulp-rtlcss": "^2.0.0",
+    "linkify-it": "^5.0.5",
+    "lodash.template": "^4.18.1",
+    "markdown-it": "^14.5.0",
+    "markdownlint-cli": {
+      "minimatch": "^3.1.5"
+    },
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.31"
+    },
+    "node-notifier": "^10.0.1",
+    "parse5": "^8.1.1",
+    "puppeteer-core": "^25.19.0",
+    "serialize-javascript": "^7.1.7",
+    "trim-newlines": "^3.0.1",
+    "typescript": "^5.9.3",
+    "uuid": "^11.1.1",
+    "webpack-dev-middleware": "^7.4.6",
+    "webpack-dev-server": "^5.2.7",
+    "websocket-driver": "^0.8.3",
+    "ws@8": "^8.23.4"
+  }
 }
