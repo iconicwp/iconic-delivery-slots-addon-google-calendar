@@ -46,11 +46,13 @@ final class Utils
         $promise = new Promise([$queue, 'run']);
         $queue->add(function () use ($task, $promise): void {
             try {
-                if (Is::pending($promise)) {
+                if (State::isPending($promise)) {
                     $promise->resolve($task());
                 }
             } catch (\Throwable $e) {
-                $promise->reject($e);
+                if (State::isPending($promise)) {
+                    $promise->reject($e);
+                }
             }
         });
 
@@ -76,9 +78,15 @@ final class Utils
                 'state' => PromiseInterface::FULFILLED,
                 'value' => $promise->wait(),
             ];
-        } catch (RejectionException $e) {
-            return ['state' => PromiseInterface::REJECTED, 'reason' => $e->getReason()];
         } catch (\Throwable $e) {
+            if ($e instanceof AggregateException) {
+                return ['state' => PromiseInterface::REJECTED, 'reason' => $e];
+            }
+
+            if ($e instanceof RejectionException) {
+                return ['state' => PromiseInterface::REJECTED, 'reason' => $e->getReason()];
+            }
+
             return ['state' => PromiseInterface::REJECTED, 'reason' => $e];
         }
     }
@@ -95,6 +103,8 @@ final class Utils
      */
     public static function inspectAll($promises): array
     {
+        $promises = self::prepareIterable($promises, __FUNCTION__);
+
         $results = [];
         foreach ($promises as $key => $promise) {
             $results[$key] = self::inspect($promise);
@@ -116,6 +126,8 @@ final class Utils
      */
     public static function unwrap($promises): array
     {
+        $promises = self::prepareIterable($promises, __FUNCTION__);
+
         $results = [];
         foreach ($promises as $key => $promise) {
             $results[$key] = $promise->wait();
@@ -137,6 +149,8 @@ final class Utils
      */
     public static function all($promises, bool $recursive = false): PromiseInterface
     {
+        $promises = self::prepareIterable($promises, __FUNCTION__);
+
         $results = [];
         $promise = Each::of(
             $promises,
@@ -144,7 +158,7 @@ final class Utils
                 $results[$idx] = $value;
             },
             function ($reason, $idx, Promise $aggregate): void {
-                if (Is::pending($aggregate)) {
+                if (State::isPending($aggregate)) {
                     $aggregate->reject($reason);
                 }
             }
@@ -156,8 +170,14 @@ final class Utils
 
         if (true === $recursive) {
             $promise = $promise->then(function ($results) use ($recursive, &$promises) {
+                // A consumed generator cannot be traversed again, so a
+                // recursive pass has nothing further to observe.
+                if ($promises instanceof \Generator) {
+                    return $results;
+                }
+
                 foreach ($promises as $promise) {
-                    if (Is::pending($promise)) {
+                    if (State::isPending($promise)) {
                         return self::all($promises, $recursive);
                     }
                 }
@@ -175,7 +195,7 @@ final class Utils
      *
      * When count amount of promises have been fulfilled, the returned promise
      * is fulfilled with an array that contains the fulfillment values of the
-     * winners in order of resolution.
+     * winners, in the order they appear in the input.
      *
      * This promise is rejected with a {@see AggregateException} if the number
      * of fulfilled promises is less than the desired $count.
@@ -185,13 +205,19 @@ final class Utils
      */
     public static function some(int $count, $promises): PromiseInterface
     {
+        $promises = self::prepareIterable($promises, __FUNCTION__);
+
         $results = [];
         $rejections = [];
 
+        if ($count === 0) {
+            $promises = [];
+        }
+
         return Each::of(
-            $promises,
+            $count > 1 ? self::keyByPosition($promises) : $promises,
             function ($value, $idx, PromiseInterface $p) use (&$results, $count): void {
-                if (Is::settled($p)) {
+                if (State::isSettled($p)) {
                     return;
                 }
                 $results[$idx] = $value;
@@ -225,6 +251,8 @@ final class Utils
      */
     public static function any($promises): PromiseInterface
     {
+        $promises = self::prepareIterable($promises, __FUNCTION__);
+
         return self::some(1, $promises)->then(function ($values) {
             return $values[0];
         });
@@ -242,6 +270,8 @@ final class Utils
      */
     public static function settle($promises): PromiseInterface
     {
+        $promises = self::prepareIterable($promises, __FUNCTION__);
+
         $results = [];
 
         return Each::of(
@@ -257,5 +287,80 @@ final class Utils
 
             return $results;
         });
+    }
+
+    private static function prepareIterable($promises, string $method): iterable
+    {
+        if (is_iterable($promises)) {
+            return $promises;
+        }
+
+        self::triggerNonIterableDeprecation($promises, $method);
+
+        return [$promises];
+    }
+
+    private static function triggerNonIterableDeprecation($promises, string $method): void
+    {
+        if (is_iterable($promises)) {
+            return;
+        }
+
+        \trigger_deprecation(
+            'guzzlehttp/promises',
+            '2.5',
+            'Passing a non-iterable to %s::%s() is deprecated; guzzlehttp/promises 3.0 will require an iterable.',
+            self::class,
+            $method
+        );
+    }
+
+    private static function keyByPosition(iterable $promises): \Iterator
+    {
+        // An IteratorIterator or generator can miss items added to the input.
+        return new class(Create::iterFor($promises)) implements \Iterator {
+            /** @var \Iterator */
+            private $inner;
+
+            private $key = 0;
+
+            private $position = 0;
+
+            public function __construct(\Iterator $inner)
+            {
+                $this->inner = $inner;
+            }
+
+            public function current(): PromiseInterface
+            {
+                // Reading the item can run code that advances the iterator.
+                $position = $this->position;
+                $promise = Create::promiseFor($this->inner->current());
+                $this->key = $position;
+
+                return $promise;
+            }
+
+            public function key(): int
+            {
+                return $this->key;
+            }
+
+            public function next(): void
+            {
+                ++$this->position;
+                $this->inner->next();
+            }
+
+            public function rewind(): void
+            {
+                $this->inner->rewind();
+            }
+
+            public function valid(): bool
+            {
+                return (bool) $this->inner->valid();
+            }
+        };
     }
 }
